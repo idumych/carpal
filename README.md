@@ -7,6 +7,10 @@ Carpal runs real Palm OS (68k) apps on the Pebble Round 2, in the spirit of the 
 
 The proof of concept is Pieter Spronck's **Space Trader 1.2.2**, the original, unmodified Palm binary.
 
+| Hold and slide to aim | Select for 2x zoom |
+|---|---|
+| ![Sliding between buttons with the magnifier, on a real watch](docs/magnifier.gif) | ![Zooming in and dragging around, on a real watch](docs/zoom.gif) |
+
 | | | |
 |---|---|---|
 | ![Short range chart](docs/chart.png) | ![2x zoom](docs/zoom.png) | ![Encounter](docs/encounter.png) |
