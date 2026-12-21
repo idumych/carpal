@@ -1,0 +1,32 @@
+{
+  "name": "carpal",
+  "author": "idumych",
+  "version": "0.1.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Carpal",
+    "uuid": "5de44933-4eca-4c02-96ce-c2c57f3b06cb",
+    "sdkVersion": "3",
+    "enableMultiJS": false,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [],
+    "resources": {
+      "media": [
+        {
+          "type": "raw",
+          "name": "APP_PRC",
+          "file": "app.prc"
+        }
+      ]
+    }
+  }
+}
