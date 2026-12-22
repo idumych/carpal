@@ -1,11 +1,31 @@
-// Pebble Round 2 front end: screen, touch, buttons, storage and the run loop.
+// Pebble Round 2 and Pebble Time 2 front end: screen, touch, buttons, storage and the run loop.
 #include <pebble.h>
 #include "os.h"
 
+#ifdef PBL_ROUND
 #define FIT 184           // whole Palm screen, corners just inside the round edge
-#define ZOOM 320          // 2x: part of the screen, dragged around
-#define KBD_Y 148         // top of the keyboard; the Palm screen slides up to meet it
+#define FIT_Y ((PBL_DISPLAY_HEIGHT - FIT) / 2)
+#define BELOW 6           // touches this far below the Palm screen still count as on it
+#define ABC_X (PBL_DISPLAY_WIDTH / 2)  // below the screen: menu left of this, abc right
+#define PAN_X 20          // closest the zoomed view's centre gets to the Palm screen's edges
+#define PAN_Y 20
+#define KEY_W 23
 #define KEY_H 23
+#define KBD_Y 148         // top of the keyboard; the Palm screen slides up to meet it
+static const uint8_t KEYS4[5] = {52, 88, 136, 172, 208};  // edges of mode, space, enter, close
+#else
+#define FIT PBL_DISPLAY_WIDTH  // full width, with a bar for menu, abc and the time underneath
+#define FIT_Y 0
+#define BELOW 2
+#define ABC_X (PBL_DISPLAY_WIDTH / 3)
+#define PAN_X (PBL_DISPLAY_WIDTH / 4)
+#define PAN_Y (PBL_DISPLAY_HEIGHT / 4)
+#define KEY_W 20
+#define KEY_H 24
+#define KBD_Y (PBL_DISPLAY_HEIGHT - 4 * KEY_H)
+static const uint8_t KEYS4[5] = {0, 44, 112, 156, 200};
+#endif
+#define ZOOM 320          // 2x: part of the screen, dragged around
 #define SLICE 6000        // 68k instructions between event-loop turns
 #define KEY_MENU 0x0105
 #define KEY_UP 0x000B
@@ -20,13 +40,15 @@ static bool s_kbd, s_digits, s_zoom;
 static int s_vx, s_vy, s_vs = FIT;           // where the Palm screen sits on the display, and its size there
 static int s_cx = SCR_W / 2, s_cy = SCR_H / 2;  // Palm point at the centre while zoomed
 
+static int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 static void layout(void) {
   int y = 0;
+  s_cx = clamp(s_cx, PAN_X, SCR_W - PAN_X); s_cy = clamp(s_cy, PAN_Y, SCR_H - PAN_Y);
   s_vs = s_zoom && !s_kbd ? ZOOM : FIT;
   if (s_vs == ZOOM) { s_vx = PBL_DISPLAY_WIDTH / 2 - s_cx * 2; s_vy = PBL_DISPLAY_HEIGHT / 2 - s_cy * 2; return; }
-  s_vx = (PBL_DISPLAY_WIDTH - FIT) / 2; s_vy = (PBL_DISPLAY_HEIGHT - FIT) / 2;
+  s_vx = (PBL_DISPLAY_WIDTH - FIT) / 2; s_vy = FIT_Y;
   if (s_kbd && ui_wants_text(&y)) {  // slide so the field being typed in sits above the keyboard
-    int top = 105 - y * FIT / SCR_H, low = KBD_Y - FIT;
+    int top = KBD_Y - 43 - y * FIT / SCR_H, low = KBD_Y - FIT;
     s_vy = top < low ? low : top > s_vy ? s_vy : top;
   }
 }
@@ -59,14 +81,13 @@ static void tick(void *ctx) {
   else if (os.wake_ms) { int32_t left = os.wake_ms - plat_ms(); schedule(left > 1 ? left : 1); }
 }
 
-// ---- keyboard: three rows narrowing with the round edge, then mode, space, enter, close ----
+// ---- keyboard: three rows, then mode, space, enter, close ----
 static const char *const ROWS[2][3] = {{"qwertyuiop", "asdfghjkl", "zxcvbnm\b"}, {"1234567890", "-/:;()$&@", ".,?!'\"#\b"}};
-static const uint8_t PITCH[3] = {23, 23, 23};
 static uint16_t kbd_hit(int x, int y) {  // character, 1 = mode, 2 = close, 0 = none
   int r = (y - KBD_Y) / KEY_H;
   if (y < KBD_Y || r > 3) return 0;
-  if (r == 3) return x < 52 ? 0 : x < 88 ? 1 : x < 136 ? ' ' : x < 172 ? '\n' : x < 208 ? 2 : 0;
-  const char *k = ROWS[s_digits][r]; int n = strlen(k), left = (PBL_DISPLAY_WIDTH - n * PITCH[r]) / 2, i = (x - left) / PITCH[r];
+  if (r == 3) return x < KEYS4[0] ? 0 : x < KEYS4[1] ? 1 : x < KEYS4[2] ? ' ' : x < KEYS4[3] ? '\n' : x < KEYS4[4] ? 2 : 0;
+  const char *k = ROWS[s_digits][r]; int n = strlen(k), left = (PBL_DISPLAY_WIDTH - n * KEY_W) / 2, i = (x - left) / KEY_W;
   return x >= left && i < n ? k[i] : 0;
 }
 static void kbd_key(GContext *ctx, GRect r, const char *s) {
@@ -77,12 +98,11 @@ static void kbd_key(GContext *ctx, GRect r, const char *s) {
 static void kbd_draw(GContext *ctx) {
   graphics_context_set_text_color(ctx, GColorBlack);
   for (int r = 0; r < 3; r++) {
-    const char *k = ROWS[s_digits][r]; int n = strlen(k), left = (PBL_DISPLAY_WIDTH - n * PITCH[r]) / 2;
-    for (int i = 0; i < n; i++) { char s[2] = {k[i] == '\b' ? '<' : k[i], 0}; kbd_key(ctx, GRect(left + i * PITCH[r], KBD_Y + r * KEY_H, PITCH[r], KEY_H), s); }
+    const char *k = ROWS[s_digits][r]; int n = strlen(k), left = (PBL_DISPLAY_WIDTH - n * KEY_W) / 2;
+    for (int i = 0; i < n; i++) { char s[2] = {k[i] == '\b' ? '<' : k[i], 0}; kbd_key(ctx, GRect(left + i * KEY_W, KBD_Y + r * KEY_H, KEY_W, KEY_H), s); }
   }
-  int y = KBD_Y + 3 * KEY_H;
-  kbd_key(ctx, GRect(52, y, 36, KEY_H), s_digits ? "abc" : "123"); kbd_key(ctx, GRect(88, y, 48, KEY_H), "space");
-  kbd_key(ctx, GRect(136, y, 36, KEY_H), "ent"); kbd_key(ctx, GRect(172, y, 36, KEY_H), "hide");
+  const char *last[4] = {s_digits ? "abc" : "123", "space", "ent", "hide"};
+  for (int i = 0; i < 4; i++) kbd_key(ctx, GRect(KEYS4[i], KBD_Y + 3 * KEY_H, KEYS4[i + 1] - KEYS4[i], KEY_H), last[i]);
 }
 
 // ---- drawing ----
@@ -114,14 +134,23 @@ static void draw(Layer *layer, GContext *ctx) {
   if (s_error) {
     static char msg[80];
     snprintf(msg, sizeof msg, "%s\n%lx", s_error, (unsigned long)os.fault_info);
-    graphics_draw_text(ctx, msg, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD), GRect(30, 90, 200, 80), GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    graphics_draw_text(ctx, msg, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD), GRect(30, PBL_DISPLAY_HEIGHT / 2 - 40, PBL_DISPLAY_WIDTH - 60, 80), GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
     return;
   }
   layout();
   bool plain = !s_kbd && s_vs == FIT;
   char now[8]; if (plain) clock_copy_time_string(now, sizeof now);
+#ifdef PBL_ROUND
   if (plain) graphics_draw_text(ctx, now, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD), GRect(80, 4, 100, 28), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   if (plain) graphics_draw_text(ctx, ui_wants_text(NULL) ? "menu | abc" : "menu", fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD), GRect(80, 223, 100, 24), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+#else
+  if (plain) {
+    GFont f = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD); int w = PBL_DISPLAY_WIDTH / 3;
+    graphics_draw_text(ctx, "menu", f, GRect(0, FIT + 2, w, 24), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+    if (ui_wants_text(NULL)) graphics_draw_text(ctx, "abc", f, GRect(w, FIT + 2, w, 24), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+    graphics_draw_text(ctx, now, f, GRect(w * 2, FIT + 2, w, 24), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  }
+#endif
 
   // Pebble has four grey levels: pick one per Palm shade, dithering the ones in between.
   static const uint8_t LEVEL[4] = {0xFF, 0xEA, 0xD5, 0xC0};  // white, light, dark, black
@@ -139,7 +168,7 @@ static void draw(Layer *layer, GContext *ctx) {
     for (int x = from; x <= to; x++) {
       int v;
       if (s_vs == ZOOM) { int i = (x - s_vx) / 2; v = PX(a, i); }
-      else {  // blend neighbours, so thin strokes keep their weight at 1.15x
+      else {  // blend neighbours, so thin strokes keep their weight when scaled
         int sx = (x - s_vx) * step + step / 2 - 128; if (sx < 0) sx = 0;
         int i = sx >> 8, fx = sx & 255, j = i < SCR_W - 1 ? i + 1 : i;
         v = ((PX(a, i) * (256 - fx) + PX(a, j) * fx) * (256 - fy) + (PX(b, i) * (256 - fx) + PX(b, j) * fx) * fy + 32768) >> 16;
@@ -172,18 +201,17 @@ static void touch(const TouchEvent *e, void *ctx) {
     int dx = e->x - sx, dy = e->y - sy;
     if (dx * dx + dy * dy > 12 * 12) moved = true;
     if (moved) {
-      int nx = ox - dx / 2, ny = oy - dy / 2;
-      s_cx = nx < 20 ? 20 : nx > SCR_W - 20 ? SCR_W - 20 : nx; s_cy = ny < 20 ? 20 : ny > SCR_H - 20 ? SCR_H - 20 : ny;
+      s_cx = ox - dx / 2; s_cy = oy - dy / 2;  // layout() keeps these in range
       layer_mark_dirty(s_layer); return;
     }
     if (e->type == TouchEvent_Liftoff) { os_pen(true, px, py); os_pen(false, px, py); schedule(1); }
     return;
   }
   // Touches just outside the Palm screen still count, so buttons along its edge are reachable.
-  bool in = e->x >= s_vx - 14 && e->x < s_vx + FIT + 14 && e->y >= s_vy - 8 && e->y < s_vy + FIT + 6;
+  bool in = e->x >= s_vx - 14 && e->x < s_vx + FIT + 14 && e->y >= s_vy - 8 && e->y < s_vy + FIT + BELOW;
   if (e->type == TouchEvent_Touchdown) { on_menu = !in && e->y > s_vy + FIT; if (in) os_pen(true, px, py); }
   else if (e->type == TouchEvent_PositionUpdate) { if (pen.down) os_pen(true, px, py); }
-  else { if (pen.down) os_pen(false, px, py); else if (on_menu && e->y > s_vy + FIT) { if (ui_wants_text(NULL) && e->x > PBL_DISPLAY_WIDTH / 2) s_kbd = true; else os_key(KEY_MENU); layer_mark_dirty(s_layer); } on_menu = false; }
+  else { if (pen.down) os_pen(false, px, py); else if (on_menu && e->y > s_vy + FIT) { if (ui_wants_text(NULL) && e->x > ABC_X) s_kbd = true; else os_key(KEY_MENU); layer_mark_dirty(s_layer); } on_menu = false; }
   layer_mark_dirty(s_layer);  // magnifier
   schedule(1);
 }

@@ -2,7 +2,7 @@
 
 *The bones between your Palm and your wrist.*
 
-Carpal runs real Palm OS (68k) apps on the Pebble Round 2, in the spirit of the Fossil Wrist PDA: a
+Carpal runs real Palm OS (68k) apps on the Pebble Round 2 and Pebble Time 2, in the spirit of the Fossil Wrist PDA: a
 160x160, 16-grey Palm screen, touch as the stylus, and the watch buttons as hardware keys.
 
 The proof of concept is Pieter Spronck's **Space Trader 1.2.2**, the original, unmodified Palm binary.
@@ -15,7 +15,13 @@ The proof of concept is Pieter Spronck's **Space Trader 1.2.2**, the original, u
 |---|---|---|
 | ![Short range chart](docs/chart.png) | ![2x zoom](docs/zoom.png) | ![Encounter](docs/encounter.png) |
 
-It is not a full Fossil. A Round 2 app gets 128 KB of RAM where the Fossil had 8 MB, so there is no
+On the Pebble Time 2 (emulator), the Palm screen fills the full width:
+
+| Short range chart | Menu |
+|---|---|
+| ![Short range chart on the Pebble Time 2](docs/time2-chart.png) | ![Menu on the Pebble Time 2](docs/time2-menu.png) |
+
+It is not a full Fossil. An app on either watch gets 128 KB of RAM where the Fossil had 8 MB, so there is no
 Palm ROM here. A 68000 interpreter runs the app's own code, and the Palm OS calls are
 reimplemented in C. The font, interface drawing and the bundled Tally app are original.
 Not affiliated with Palm, ACCESS, PalmSource, Fossil or Core Devices.
@@ -27,11 +33,11 @@ Pebble phone app, then:
 
     pebble install --phone PHONE_IP carpal-spacetrader.pbw
 
-At about 390 KB it can be sideloaded but is over the 256 KB app-store resource limit.
+At about 390 KB per watch model it can be sideloaded but is over the 256 KB app-store resource limit.
 
 ## Build
 
-    pebble build && pebble install --emulator gabbro
+    pebble build && pebble install --emulator gabbro    # Round 2; use emery for Time 2
 
 ## Use
 
@@ -39,7 +45,7 @@ At about 390 KB it can be sideloaded but is over the 256 KB app-store resource l
 |---|---|
 | Touch | Stylus. Buttons snap to the nearest one; hold and slide to aim, lift to press |
 | Up / Down | Page up / page down |
-| Select | Switches between the whole screen (1.15x) and a 2x zoom: drag to pan, tap to press |
+| Select | Switches between the whole screen (1.15x on Round 2, 1.25x on Time 2) and a 2x zoom: drag to pan, tap to press |
 | `menu` below the screen | Opens the app's menu |
 | `abc` (when a text field is active) | Opens the keyboard |
 | Back | Quits the app; press again to force it |

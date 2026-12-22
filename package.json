@@ -1,7 +1,7 @@
 {
   "name": "carpal",
   "author": "idumych",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "keywords": [
     "pebble-app"
   ],
@@ -13,6 +13,7 @@
     "sdkVersion": "3",
     "enableMultiJS": false,
     "targetPlatforms": [
+      "emery",
       "gabbro"
     ],
     "watchapp": {
