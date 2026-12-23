@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+  <!-- Carpal: a bone hand rising from a watch strap, on a dark round watch face -->
+  <circle cx="40" cy="40" r="40" fill="#23262B"/>
+  <g fill="#F4F1EA">
+    <!-- finger bones (two-lobed tips) -->
+    <!-- index -->
+    <rect x="23.25" y="17" width="5.5" height="25.5" rx="2.75"/>
+    <circle cx="23.8" cy="17" r="2.4"/>
+    <circle cx="28.2" cy="17" r="2.4"/>
+    <!-- middle -->
+    <rect x="33.25" y="13" width="5.5" height="29.5" rx="2.75"/>
+    <circle cx="33.8" cy="13" r="2.4"/>
+    <circle cx="38.2" cy="13" r="2.4"/>
+    <!-- ring -->
+    <rect x="43.25" y="16" width="5.5" height="26.5" rx="2.75"/>
+    <circle cx="43.8" cy="16" r="2.4"/>
+    <circle cx="48.2" cy="16" r="2.4"/>
+    <!-- pinky -->
+    <rect x="53.25" y="22" width="5.5" height="20.5" rx="2.75"/>
+    <circle cx="53.8" cy="22" r="2.4"/>
+    <circle cx="58.2" cy="22" r="2.4"/>
+    <!-- palm -->
+    <rect x="23" y="41.5" width="35" height="16" rx="8"/>
+    <!-- thumb bone, rooted inside the palm (base end hidden) -->
+    <g transform="translate(27 53) rotate(-45)">
+      <rect x="-2.75" y="-12.5" width="5.5" height="12.5" rx="2.75"/>
+      <circle cx="-2.3" cy="-12.5" r="2.4"/>
+      <circle cx="2.3" cy="-12.5" r="2.4"/>
+    </g>
+    <!-- watch strap links, tapering away -->
+    <rect x="32" y="61" width="18" height="3" rx="1.5"/>
+    <rect x="35" y="66" width="12" height="3" rx="1.5"/>
+  </g>
+</svg>
